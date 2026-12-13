@@ -19,7 +19,7 @@ import { useFavorites } from '@/composables/useFavorites'
 import { usePageTitle } from '@/composables/usePageTitle'
 import { useRequest } from '@/composables/useRequest'
 import { useToast } from '@/composables/useToast'
-import { formatMoney, formatRating, pluralReviews, ratingOf } from '@/utils/format'
+import { formatMoney, formatRating, pluralReviews } from '@/utils/format'
 
 // id приходит из адреса /restaurants/:id (props: true в маршруте)
 const props = defineProps({
@@ -43,7 +43,8 @@ const featureList = computed(() => [
   ...restaurant.value.features.map((id) => featureNames.value[id]),
   'Оплата картой и по QR-коду',
 ])
-const rating = computed(() => ratingOf(restaurant.value.reviews))
+// Рейтинг и число отзывов считает сервер
+const rating = computed(() => ({ value: restaurant.value.rating, count: restaurant.value.reviewsCount }))
 const phoneHref = computed(() => `tel:${restaurant.value.phone.replace(/[^\d+]/g, '')}`)
 const errorMessage = computed(() => (error.value?.status === 404
   ? 'Такого ресторана нет. Возможно, ссылка устарела.'
@@ -97,6 +98,19 @@ async function toggleFavorite() {
     showToast(toggleError.message, 'danger')
   } finally {
     favoriteBusy.value = false
+  }
+}
+
+// ---------- Отзывы ----------
+
+// Новый отзыв сразу появляется в списке, а средний рейтинг уже пересчитал сервер — забираем его.
+// Если запрос не удался, рейтинг обновится при следующей загрузке страницы
+async function onReviewCreated(review) {
+  restaurant.value.reviews.push(review)
+  try {
+    Object.assign(restaurant.value, await restaurantsApi.getRating(props.id))
+  } catch {
+    // оставляем прежний рейтинг
   }
 }
 
@@ -179,7 +193,9 @@ watch(restaurant, async (loaded) => {
               <RestaurantReviews
                 :restaurant-id="restaurant.id"
                 :reviews="restaurant.reviews"
-                @created="(review) => restaurant.reviews.push(review)"
+                :rating="restaurant.rating"
+                :reviews-count="restaurant.reviewsCount"
+                @created="onReviewCreated"
               />
             </template>
           </BaseTabs>

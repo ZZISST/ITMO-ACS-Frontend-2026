@@ -7,7 +7,7 @@
   "scripts": {
     "start": "run-p api dev",
     "dev": "vite",
-    "api": "json-server db.json -m ./node_modules/json-server-auth -r routes.json --port 3000",
+    "api": "node server.js",
     "build": "vite build",
     "preview": "vite preview",
     "lint": "run-s \"lint:*\"",

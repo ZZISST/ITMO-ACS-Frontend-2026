@@ -10,7 +10,7 @@ import BreadcrumbsNav from '@/components/ui/BreadcrumbsNav.vue'
 import ErrorAlert from '@/components/ui/ErrorAlert.vue'
 import LoaderBlock from '@/components/ui/LoaderBlock.vue'
 import { useRequest } from '@/composables/useRequest'
-import { applyClientFilters, serverParams, useRestaurantFilters } from '@/composables/useRestaurantFilters'
+import { serverParams, useRestaurantFilters } from '@/composables/useRestaurantFilters'
 import { assetUrl } from '@/utils/format'
 
 const route = useRoute()
@@ -26,7 +26,8 @@ const dictionaries = reactive(useRequest(async () => {
   return { cuisines, districts, features }
 }, { initialData: { cuisines: [], districts: [], features: [] } }))
 
-// Запрос к json-server строится по фильтрам из адресной строки: поменялся адрес — грузим заново.
+// Запрос к серверу строится по фильтрам из адресной строки: поменялся адрес — грузим заново.
+// Сервер возвращает уже отфильтрованный и отсортированный список, его и показываем.
 // useRequest рисует только ответ последнего запроса, даже если предыдущий пришёл позже
 const restaurants = reactive(useRequest(() => restaurantsApi.getAll(serverParams(applied.value)), {
   initialData: [],
@@ -36,7 +37,6 @@ watch(() => route.name === 'search' && route.fullPath, (path) => {
   if (path) restaurants.run()
 }, { immediate: true })
 
-const visible = computed(() => applyClientFilters(restaurants.data, applied.value))
 const isFirstLoad = computed(() => restaurants.loading && !restaurants.data.length)
 </script>
 
@@ -46,7 +46,7 @@ const isFirstLoad = computed(() => restaurants.loading && !restaurants.data.leng
 
     <div class="mb-4">
       <h1 class="mb-1">Рестораны Петербурга</h1>
-      <p class="text-muted-warm mb-0" role="status">Найдено: <strong>{{ isFirstLoad ? '…' : visible.length }}</strong></p>
+      <p class="text-muted-warm mb-0" role="status">Найдено: <strong>{{ isFirstLoad ? '…' : restaurants.data.length }}</strong></p>
     </div>
 
     <div class="row g-4">
@@ -87,12 +87,12 @@ const isFirstLoad = computed(() => restaurants.loading && !restaurants.data.leng
         <ErrorAlert v-else-if="restaurants.error" :message="restaurants.error.message" />
         <template v-else>
           <div class="row row-cols-1 row-cols-md-2 row-cols-xl-3 g-4" :aria-busy="restaurants.loading">
-            <div v-for="restaurant in visible" :key="restaurant.id" class="col">
+            <div v-for="restaurant in restaurants.data" :key="restaurant.id" class="col">
               <RestaurantCard :restaurant="restaurant" />
             </div>
           </div>
 
-          <div v-if="!visible.length && !restaurants.loading" class="empty-state text-center py-5">
+          <div v-if="!restaurants.data.length && !restaurants.loading" class="empty-state text-center py-5">
             <img :src="assetUrl('img/hero.svg')" alt="" width="160" height="140">
             <h2 class="h4 mt-3">Ничего не нашлось</h2>
             <p class="text-muted-warm">Попробуйте убрать часть фильтров или изменить запрос.</p>

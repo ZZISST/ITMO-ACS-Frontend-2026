@@ -4,16 +4,17 @@ import { computed } from 'vue'
 import PriceLevel from '@/components/restaurant/PriceLevel.vue'
 import RatingPill from '@/components/restaurant/RatingPill.vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
-import { assetUrl, formatMoney, ratingLabel, ratingOf } from '@/utils/format'
+import { assetUrl, formatMoney, ratingLabel } from '@/utils/format'
 
-// Карточка ресторана для главной и поиска. restaurant — с _expand=cuisine&_expand=district&_embed=reviews
+// Карточка ресторана для главной и поиска. restaurant — с _expand=cuisine&_expand=district,
+// рейтинг (rating, reviewsCount) посчитан сервером
 const props = defineProps({
   restaurant: { type: Object, required: true },
   // На главной карточки внутри раздела с h2, в поиске — сразу под h1
   heading: { type: String, default: 'h2' },
 })
 
-const rating = computed(() => ratingOf(props.restaurant.reviews))
+const rating = computed(() => ({ value: props.restaurant.rating, count: props.restaurant.reviewsCount }))
 const page = computed(() => ({ name: 'restaurant', params: { id: props.restaurant.id } }))
 </script>
 

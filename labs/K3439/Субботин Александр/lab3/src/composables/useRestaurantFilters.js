@@ -1,9 +1,13 @@
 import { computed, onBeforeUnmount, reactive, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
-import { ratingOf } from '@/utils/format'
-
-const SORTS = ['rating', 'reviews', 'price-asc', 'price-desc']
+// Сортировка в форме → поле и направление для json-server
+const SORTS = {
+  rating: ['rating', 'desc'],
+  reviews: ['reviewsCount', 'desc'],
+  'price-asc': ['avgCheck', 'asc'],
+  'price-desc': ['avgCheck', 'desc'],
+}
 const RATINGS = [0, 4, 4.5]
 
 const list = (value) => [value ?? []].flat().filter(Boolean).map(String)
@@ -19,7 +23,7 @@ export function filtersFromQuery(query) {
     prices: list(query.price),
     rating: RATINGS.includes(rating) ? rating : 0,
     features: list(query.feature),
-    sort: SORTS.includes(query.sort) ? query.sort : 'rating',
+    sort: Object.hasOwn(SORTS, query.sort) ? query.sort : 'rating',
   }
 }
 
@@ -37,30 +41,21 @@ export function filtersToQuery(filters) {
 
 const sameQuery = (a, b) => JSON.stringify(a) === JSON.stringify(b)
 
-// Кухню, район, ценовой уровень, текстовый поиск и сортировку по цене делает json-server (query-параметры)
+// Все фильтры и сортировку выполняет сервер, здесь они только превращаются в параметры запроса:
+// ?q=…&cuisineId=…&districtId=…&priceLevel=…&rating_gte=4.5&feature=…&_sort=rating&_order=desc.
+// Несколько кухонь или цен json-server объединяет через «ИЛИ», а особенности server.js — через «И»
 export function serverParams(filters) {
+  const [sortField, order] = SORTS[filters.sort]
   const params = {}
   if (filters.q.trim()) params.q = filters.q.trim()
   if (filters.cuisines.length) params.cuisineId = filters.cuisines
   if (filters.district) params.districtId = filters.district
   if (filters.prices.length) params.priceLevel = filters.prices
-  if (filters.sort === 'price-asc' || filters.sort === 'price-desc') {
-    params._sort = 'avgCheck'
-    params._order = filters.sort === 'price-asc' ? 'asc' : 'desc'
-  }
+  if (filters.rating) params.rating_gte = filters.rating
+  if (filters.features.length) params.feature = filters.features
+  params._sort = sortField
+  params._order = order
   return params
-}
-
-// Рейтинг считается по отзывам, поэтому фильтр/сортировка по рейтингу и особенности — на клиенте
-export function applyClientFilters(restaurants, filters) {
-  const result = restaurants
-    .map((restaurant) => ({ ...restaurant, rating: ratingOf(restaurant.reviews) }))
-    .filter((restaurant) => restaurant.rating.value >= filters.rating)
-    .filter((restaurant) => filters.features.every((feature) => restaurant.features.includes(feature)))
-
-  if (filters.sort === 'rating') result.sort((a, b) => b.rating.value - a.rating.value)
-  if (filters.sort === 'reviews') result.sort((a, b) => b.rating.count - a.rating.count)
-  return result
 }
 
 // Состояние формы фильтров, связанное с адресной строкой в обе стороны:

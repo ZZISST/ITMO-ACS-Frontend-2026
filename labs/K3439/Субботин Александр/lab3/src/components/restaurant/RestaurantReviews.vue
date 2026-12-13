@@ -7,12 +7,15 @@ import ReviewItem from '@/components/restaurant/ReviewItem.vue'
 import StarRating from '@/components/restaurant/StarRating.vue'
 import { useAuth } from '@/composables/useAuth'
 import { useToast } from '@/composables/useToast'
-import { formatRating, pluralize, pluralReviews, ratingOf } from '@/utils/format'
+import { formatRating, pluralize, pluralReviews } from '@/utils/format'
 
 // Вкладка «Отзывы»: средняя оценка, распределение оценок, форма и список отзывов
 const props = defineProps({
   restaurantId: { type: Number, required: true },
   reviews: { type: Array, required: true },
+  // Средняя оценка и число отзывов — посчитанные сервером
+  rating: { type: Number, default: 0 },
+  reviewsCount: { type: Number, default: 0 },
 })
 const emit = defineEmits(['created'])
 
@@ -24,12 +27,13 @@ const formOpen = ref(false)
 const newReviewId = ref(null)
 
 const sorted = computed(() => [...props.reviews].sort((a, b) => b.date.localeCompare(a.date) || b.id - a.id))
-const rating = computed(() => ratingOf(props.reviews))
+const rating = computed(() => ({ value: props.rating, count: props.reviewsCount }))
 
-// Полоски — только картинка, скринридеру отдаём ту же информацию текстом
+// Полоски распределения строятся по списку отзывов. Они только картинка,
+// скринридеру отдаём ту же информацию текстом
 const bars = computed(() => [5, 4, 3, 2, 1].map((stars) => {
   const count = props.reviews.filter((review) => review.rating === stars).length
-  const percent = rating.value.count ? Math.round((count / rating.value.count) * 100) : 0
+  const percent = props.reviews.length ? Math.round((count / props.reviews.length) * 100) : 0
   return { stars, percent, label: `${pluralize(stars, ['звезда', 'звезды', 'звёзд'])}: ${percent}% отзывов` }
 }))
 

@@ -9,7 +9,7 @@ import ErrorAlert from '@/components/ui/ErrorAlert.vue'
 import LoaderBlock from '@/components/ui/LoaderBlock.vue'
 import { useAuth } from '@/composables/useAuth'
 import { useRequest } from '@/composables/useRequest'
-import { assetUrl, ratingOf } from '@/utils/format'
+import { assetUrl } from '@/utils/format'
 
 const router = useRouter()
 const { isLoggedIn } = useAuth()
@@ -18,13 +18,11 @@ const { isLoggedIn } = useAuth()
 const cuisines = reactive(useRequest(dictionariesApi.getCuisines, { initialData: [] }))
 const districts = reactive(useRequest(dictionariesApi.getDistricts, { initialData: [] }))
 
-// Популярные = три ресторана с лучшим рейтингом по отзывам
-const popular = reactive(useRequest(async () => {
-  const restaurants = await restaurantsApi.getAll()
-  return restaurants
-    .sort((a, b) => ratingOf(b.reviews).value - ratingOf(a.reviews).value)
-    .slice(0, 3)
-}, { initialData: [] }))
+// Популярные = три ресторана с лучшим рейтингом: сортирует и обрезает список сервер
+const popular = reactive(useRequest(
+  () => restaurantsApi.getAll({ _sort: 'rating', _order: 'desc', _limit: 3 }),
+  { initialData: [] },
+))
 
 const search = reactive({ q: '', district: '' })
 

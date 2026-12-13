@@ -40,13 +40,6 @@ export function getInitials(name = '') {
     .join('')
 }
 
-// Рейтинг ресторана считаем по его отзывам — так он сразу меняется после нового отзыва
-export function ratingOf(reviews = []) {
-  if (!reviews.length) return { value: 0, count: 0 }
-  const sum = reviews.reduce((acc, review) => acc + review.rating, 0)
-  return { value: Math.round((sum / reviews.length) * 10) / 10, count: reviews.length }
-}
-
 export function formatRating(value) {
   return value ? value.toFixed(1) : '—'
 }
